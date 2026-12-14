@@ -528,6 +528,53 @@ static settings_t set;
 static int saves;
 static int fake_save(const settings_t *s) { (void)s; saves++; return 0; }
 
+static int clk[6], clk_calls;
+static void fake_clock(int y, int mo, int d, int h, int mi, int s)
+{
+    clk[0] = y; clk[1] = mo; clk[2] = d; clk[3] = h; clk[4] = mi; clk[5] = s;
+    clk_calls++;
+}
+
+static void test_clock(void)
+{
+    int y, mo, d, h, mi, s;
+    chat_civil(0, &y, &mo, &d, &h, &mi, &s);
+    CHECK(y == 1970 && mo == 1 && d == 1 && h == 0 && mi == 0 && s == 0);
+    chat_civil(1765715400UL, &y, &mo, &d, &h, &mi, &s);         /* 2025-12-14 12:30:00 UTC */
+    CHECK(y == 2025 && mo == 12 && d == 14 && h == 12 && mi == 30 && s == 0);
+    chat_civil(1709208000UL, &y, &mo, &d, &h, &mi, &s);         /* 2024-02-29 12:00 */
+    CHECK(y == 2024 && mo == 2 && d == 29 && h == 12);
+    chat_civil(1798761599UL, &y, &mo, &d, &h, &mi, &s);         /* 2026-12-31 23:59:59 */
+    CHECK(y == 2026 && mo == 12 && d == 31 && h == 23 && mi == 59 && s == 59);
+
+    /* a radio clock before 2026 is not set: the Atari's is left alone */
+    settings_default(&set);
+    c.set = &set; c.save = fake_save; c.set_clock = fake_clock; c.clock_done = 0;
+    clk_calls = 0;
+    start_up();                                                 /* its clock: 1765400000, 2025 */
+    CHECK(clk_calls == 0 && c.clock_done == 1);
+
+    /* a set radio clock, UTC+1: 2026-12-14 12:30:00 UTC -> 13:30 local */
+    c.clock_done = 0;
+    set.tz = 1;
+    c.phase = CH_TIME;
+    n = 0; b(MCP_CURR_TIME); u32(1797251400UL); radio();
+    CHECK(clk_calls == 1 && clk[0] == 2026 && clk[1] == 12 && clk[2] == 14 && clk[3] == 13 && clk[4] == 30);
+    CHECK(strcmp(newest(0), "Clock set from the radio: 2026-12-14 13:30, UTC+1 (/tz).") == 0);
+    c.phase = CH_TIME;                                          /* once a run only */
+    n = 0; b(MCP_CURR_TIME); u32(1797251400UL); radio();
+    CHECK(clk_calls == 1);
+
+    c.phase = CH_READY;                                         /* /tz sets it again */
+    CHECK(chat_command(&c, "/tz -5", now, "13:37") == 0);
+    CHECK(set.tz == -5 && clk_calls == 2 && clk[3] == 7);
+    CHECK(chat_command(&c, "/tz", now, "13:37") == 0);
+    CHECK(strncmp(newest(0), "Time zone: UTC-5.", 17) == 0);
+    CHECK(chat_command(&c, "/tz +15", now, "13:37") == 0);      /* out of range */
+    CHECK(set.tz == -5 && strncmp(newest(0), "/tz <hours", 10) == 0);
+    c.set = 0; c.save = 0; c.set_clock = 0;
+}
+
 static void test_scope(void)
 {
     static unsigned char jkp[32];
@@ -596,5 +643,6 @@ int main(void)
     test_irc();
     test_keepalive();
     test_scope();
+    test_clock();
     return CHECK_DONE();
 }

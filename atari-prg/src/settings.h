@@ -11,6 +11,7 @@
 
 typedef struct settings_s {
     int keys;                 /* KEYS_*: the keyboard layout */
+    int tz;                   /* hours from UTC for the Atari's clock (/tz), -12..14 */
     /* per-channel flood scopes: "chscope=<region> <channel>" lines;
      * an empty channel name marks a free entry */
     char scope_chan[SETTINGS_SCOPES][SETTINGS_NAME];

@@ -13,6 +13,7 @@ window per channel or chat, switched with the function keys.
   flood scope, all from the F1 control window.
 - **20 windows:** F1 to F10, and Ctrl+F1 to F10 for 11 to 20. IRC-style commands
   (`/join`, `/part`, `/msg`, `/query`, `/names`, `/whois`, `/list`, `/win`, `/lastlog` ...).
+- **The Atari's clock** is set from the radio's at start-up (`/tz` for your time zone).
 - **Keyboard layouts:** US, UK, German, Italian, Swedish/Finnish, Norwegian and Danish.
 - **44 KB**, runs from a floppy (or a Gotek floppy emulator) or a hard disk.
 

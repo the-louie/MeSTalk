@@ -106,10 +106,14 @@ void chat_init(chat_t *c, win_model *m, void (*send)(const unsigned char *, int)
     const char *link = c->link;   /* set by the caller before init */
     struct settings_s *set = c->set;
     int (*save)(const struct settings_s *) = c->save;
+    void (*set_clock)(int, int, int, int, int, int) = c->set_clock;
+    unsigned char clock_done = c->clock_done;
     memset(c, 0, sizeof *c);
     c->link = link;
     c->set = set;
     c->save = save;
+    c->set_clock = set_clock;
+    c->clock_done = clock_done;
     c->m = m;
     c->send = send;
     mcp_reader_init(&c->rd);
@@ -371,6 +375,66 @@ static int confirmed(chat_t *c, unsigned long ack)
     return 0;                         /* a repeated ACK, or a late one */
 }
 
+/* Seconds since 1970 to a civil date (H. Hinnant's days_from_civil, inverted),
+ * in 32-bit arithmetic: fine until 2106. */
+void chat_civil(unsigned long t, int *y, int *mo, int *d, int *h, int *mi, int *s)
+{
+    unsigned long days = t / 86400UL, sec = t % 86400UL;
+    long z = (long)days + 719468L, era = z / 146097L;
+    long doe = z - era * 146097L;
+    long yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    long doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    long mp = (5 * doy + 2) / 153;
+    *d = (int)(doy - (153 * mp + 2) / 5 + 1);
+    *mo = (int)(mp < 10 ? mp + 3 : mp - 9);
+    *y = (int)(yoe + era * 400 + (*mo <= 2));
+    *h = (int)(sec / 3600);
+    *mi = (int)(sec / 60 % 60);
+    *s = (int)(sec % 60);
+}
+
+static int tz_hours(const chat_t *c)
+{
+    return c->set ? c->set->tz : 0;
+}
+
+/* The Atari's clock from the radio's, in local time (UTC + /tz hours), once
+ * a run or when asked; a radio clock before 2026 was never set (a fresh
+ * radio counts from 2024-05-15) and is left alone. Returns 1 if F1 changed. */
+static int clock_from_radio(chat_t *c, unsigned long now, int asked)
+{
+    sbuf s = {{0}, 0};
+    unsigned long t = chat_time(c, now);
+    int y, mo, d, h, mi, se;
+    if (!c->set_clock || (c->clock_done && !asked)) return 0;
+    c->clock_done = 1;
+    if (t < CHAT_CLOCK_MIN) {
+        if (asked) win_print(c->m, 0, A_HI, "The radio's clock is not set, so the Atari's clock was left alone.");
+        return asked;
+    }
+    t += (unsigned long)((long)tz_hours(c) * 3600L);
+    chat_civil(t, &y, &mo, &d, &h, &mi, &se);
+    c->set_clock(y, mo, d, h, mi, se);
+    s_add(&s, "Clock set from the radio: ");
+    s_num(&s, (unsigned long)y);
+    s_add(&s, mo < 10 ? "-0" : "-");
+    s_num(&s, (unsigned long)mo);
+    s_add(&s, d < 10 ? "-0" : "-");
+    s_num(&s, (unsigned long)d);
+    s_add(&s, h < 10 ? " 0" : " ");
+    s_num(&s, (unsigned long)h);
+    s_add(&s, mi < 10 ? ":0" : ":");
+    s_num(&s, (unsigned long)mi);
+    s_add(&s, ", UTC");
+    if (tz_hours(c)) {
+        s_add(&s, tz_hours(c) > 0 ? "+" : "-");
+        s_num(&s, (unsigned long)(tz_hours(c) < 0 ? -tz_hours(c) : tz_hours(c)));
+    }
+    s_add(&s, tz_hours(c) ? " (/tz)." : " (/tz sets the time zone).");
+    say(c, A_TEXT, &s);
+    return 1;
+}
+
 unsigned long chat_time(const chat_t *c, unsigned long now)
 {
     if (!c->epoch_tick && !c->epoch) return 0;
@@ -593,7 +657,7 @@ static int frame(chat_t *c, int len, unsigned long now, const char *hhmm)
         c->epoch = ev->u.time;
         c->epoch_tick = now;
         sync(c, now);
-        return 0;
+        return clock_from_radio(c, now, 0);
     case MCP_OK:
         return answer(c, 0, 0, now);
     case MCP_SENT:
@@ -831,6 +895,7 @@ const char *const chat_help[] = {
         "Program",
         "  /port [1|2]               find the radio again (/reconnect: the same)",
         "  /keys us|uk|de|it|se|no|dk|tos   keyboard, kept in MESTALK.INF",
+        "  /tz <hours>               time zone of the clock set from the radio",
         "  /quit                     end the program",
 };
 const int chat_help_n = (int)(sizeof chat_help / sizeof chat_help[0]);
@@ -1291,6 +1356,30 @@ int chat_command(chat_t *c, const char *text, unsigned long now, const char *hhm
         return queue_cmd(c, forget ? SW_FORGET : SW_RESETPATH,
                          forget ? mcp_remove_contact(out, c->contacts[k].key)
                                 : mcp_reset_path(out, c->contacts[k].key), now);
+    }
+    if ((p = word(text, "/tz"))) {     /* time zone for the Atari's clock */
+        sbuf s = {{0}, 0};
+        int neg = *p == '-', k = (*p == '-' || *p == '+'), v = 0, n = 0;
+        while (p[k] >= '0' && p[k] <= '9' && n < 3) v = v * 10 + (p[k++] - '0'), n++;
+        if (!*p) {
+            s_add(&s, "Time zone: UTC");
+            if (tz_hours(c)) {
+                s_add(&s, tz_hours(c) > 0 ? "+" : "-");
+                s_num(&s, (unsigned long)(tz_hours(c) < 0 ? -tz_hours(c) : tz_hours(c)));
+            }
+            s_add(&s, ". /tz <hours from UTC>, e.g. /tz +1");
+            say(c, A_TEXT, &s);
+            return 0;
+        }
+        if (!n || p[k] || v > (neg ? 12 : 14) || !c->set) {
+            win_print(c->m, 0, A_HI, "/tz <hours from UTC>, -12 to +14, e.g. /tz +1");
+            return 0;
+        }
+        c->set->tz = neg ? -v : v;
+        if (c->save && c->save(c->set)) win_print(c->m, 0, A_HI, "Not saved: MESTALK.INF could not be written.");
+        if (c->phase >= CH_SYNC) clock_from_radio(c, now, 1);
+        else win_print(c->m, 0, A_TEXT, "Time zone saved; the clock is set when the radio answers.");
+        return 0;
     }
     if ((p = word(text, "/scope"))) {
         scope_command(c, p, now);

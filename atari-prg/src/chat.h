@@ -24,6 +24,7 @@
 #define CHAT_CONTACTS 350     /* MAX_CONTACTS in stock builds; others show as key prefix */
 #define CHAT_RETRY 1000L      /* 200 Hz ticks: 5 s */
 #define CHAT_SENDS 8          /* lines waiting for an answer or a delivery */
+#define CHAT_CLOCK_MIN 1767225600UL   /* 2026-01-01 UTC: an earlier radio clock is not set */
 #define CHAT_TEXT 160         /* MAX_TEXT_LEN, UTF-8 bytes */
 #define CHAT_BOOT 64          /* stray bytes in a session that mean the radio restarted */
 #define CHAT_IDLE 3000L       /* 200 Hz ticks: 15 s of silence when ready, then ask for the clock */
@@ -83,6 +84,11 @@ typedef struct {
     unsigned char scope_asked;   /* GET_DEFAULT_FLOOD_SCOPE sent this session */
     struct settings_s *set;   /* MESTALK.INF: per-channel scopes; 0 in tests without */
     int (*save)(const struct settings_s *);   /* writes it; 0 if fine */
+    /* Sets the Atari's clock to local time (year, month, day, hour, minute,
+     * second); 0 in tests without. Called once a run, when the radio's clock
+     * is plausible, and again after /tz. */
+    void (*set_clock)(int, int, int, int, int, int);
+    unsigned char clock_done;    /* set_clock done this run (kept across chat_init) */
     short op_contact;         /* /forget or /resetpath waiting, or -1 */
     char chan[CHAT_CHANNELS][MCP_NAME + 1];   /* "" for an unused slot */
     short chan_win[CHAT_CHANNELS];            /* window, or -1 */
@@ -126,6 +132,7 @@ int chat_send(chat_t *c, int w, const char *text, unsigned long now, const char 
 int chat_limit(const chat_t *c, int w);
 /* The radio's clock now, in seconds since 1970 (0 before it was read). */
 unsigned long chat_time(const chat_t *c, unsigned long now);
+void chat_civil(unsigned long t, int *y, int *mo, int *d, int *h, int *mi, int *s);
 
 /* A typed command (text starts with '/'), answered in the control window:
  *   /name <name>                      SET_ADVERT_NAME

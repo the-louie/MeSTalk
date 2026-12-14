@@ -41,6 +41,18 @@ static int is_keys(const char *s)
     return s[5] == ' ' || !s[5] ? 0 : -1;
 }
 
+/* chat.c's set_clock: GEMDOS's clock and the hardware clock (the Mega
+ * STE's real-time clock, through XBIOS), in DOS date and time words. */
+static void set_clock(int y, int mo, int d, int h, int mi, int s)
+{
+    unsigned short date = (unsigned short)(((y - 1980) << 9) | (mo << 5) | d);
+    unsigned short time = (unsigned short)((h << 11) | (mi << 5) | (s / 2));
+    if (y < 1980 || y > 2107) return;
+    Tsetdate(date);
+    Tsettime(time);
+    Settime(((unsigned long)date << 16) | time);
+}
+
 static void keys_command(const char *s)
 {
     char line[100];
@@ -131,6 +143,7 @@ int main(void)
     settings_load(&set);
     c.set = &set;
     c.save = settings_save;
+    c.set_clock = set_clock;
     win_init(&m);
     win_print(&m, 0, A_HI, "MeSTalk: MeshCore chat for the Atari ST");
     connect(0);

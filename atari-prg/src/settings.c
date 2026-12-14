@@ -23,6 +23,7 @@ void settings_default(settings_t *s)
 {
     int i;
     s->keys = KEYS_SE;        /* the default when there is no MESTALK.INF */
+    s->tz = 0;
     for (i = 0; i < SETTINGS_SCOPES; i++) s->scope_chan[i][0] = s->scope_region[i][0] = 0;
 }
 
@@ -68,6 +69,11 @@ void settings_parse(settings_t *s, const char *buf, int len)
             int k = keys_parse(line + 5);
             if (k >= 0) s->keys = k;
         }
+        if (n > 3 && !memcmp(line, "tz=", 3)) {
+            int neg = line[3] == '-', k = 3 + (line[3] == '-' || line[3] == '+'), v = 0;
+            while (line[k] >= '0' && line[k] <= '9' && v < 100) v = v * 10 + (line[k++] - '0');
+            if (!line[k] && v <= (neg ? 12 : 14)) s->tz = neg ? -v : v;
+        }
         if (n > 8 && !memcmp(line, "chscope=", 8)) {   /* "chscope=<region> <channel>" */
             int sp = 8;
             while (line[sp] && line[sp] != ' ') sp++;
@@ -91,6 +97,17 @@ int settings_format(const settings_t *s, char *buf, int max)
     n = sput(buf, n, max, "keys=");
     n = sput(buf, n, max, keys_name(s->keys));
     n = sput(buf, n, max, "\r\n");
+    if (s->tz) {
+        char t[4];
+        int v = s->tz < 0 ? -s->tz : s->tz, k = 0;
+        t[k++] = s->tz < 0 ? '-' : '+';
+        if (v >= 10) t[k++] = (char)('0' + v / 10);
+        t[k++] = (char)('0' + v % 10);
+        t[k] = 0;
+        n = sput(buf, n, max, "tz=");
+        n = sput(buf, n, max, t);
+        n = sput(buf, n, max, "\r\n");
+    }
     {
         int i;
         for (i = 0; i < SETTINGS_SCOPES; i++)

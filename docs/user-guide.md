@@ -89,6 +89,7 @@ Commands can be typed in any window unless the table says otherwise.
 |---|---|
 | `/port`, `/port 1`, `/port 2` | Look for the radio again: on both ports, or only on Modem 1 or Modem 2. `/reconnect` is the same |
 | `/keys <layout>` | Keyboard layout: `us`, `uk`, `de`, `it`, `se` (also Finnish), `no`, `dk`, or `tos` for TOS's own table. Saved in `MESTALK.INF` |
+| `/tz <hours>` | Your time zone, as hours from UTC: `/tz +1` for Central Europe in winter, `/tz -5` for New York. Saved in `MESTALK.INF`; `/tz` alone shows it. See "The clock" below |
 | `/help` | The command list in F1. The Help key shows it in a box |
 | `/quit` | End MeSTalk |
 
@@ -109,6 +110,18 @@ hashtag channel's.
 
 You can write the region as `se-jkp` or `#se-jkp`.
 
+## The clock
+
+MeshCore radios keep the time in UTC, and the phone app sets it when it connects. When MeSTalk starts,
+it reads the radio's clock and, if the clock has been set, sets the Atari's clock from it: both the
+system time and the Mega STE's battery-backed clock. F1 then says, for example,
+"Clock set from the radio: 2026-12-14 13:30, UTC+1 (/tz)."
+
+- Set your time zone once with `/tz`, for example `/tz +1`. It is saved, and the clock is set again at
+  once. Summer time is not automatic: change it with `/tz +2` in summer.
+- A radio that has never been given the time counts from 2024-05-15 after power-on. MeSTalk ignores a
+  radio clock earlier than 2026 and leaves the Atari's clock as it is.
+
 ## Characters
 
 MeshCore text is UTF-8; the Atari has its own 8-bit character set. MeSTalk converts both ways: å ä ö
@@ -127,10 +140,12 @@ of `name=value` lines:
 ```
 # MeSTalk settings: name=value, one a line
 keys=it
+tz=+1
 chscope=se-jkp #test-se-jkp
 ```
 
 - `keys=` the keyboard layout (`/keys`). Without a file, MeSTalk uses Swedish.
+- `tz=` the time zone in hours from UTC (`/tz`), for example `tz=+1`. Without it, UTC.
 - `chscope=<region> <channel>` a channel's own flood scope (`/scope` in that channel).
 
 The radio keeps its own settings (name, radio settings, channels, contacts) itself, so they survive a

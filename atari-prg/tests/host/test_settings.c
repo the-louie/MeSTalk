@@ -25,6 +25,16 @@ int main(void)
     settings_parse(&t, buf, n);
     CHECK(t.keys == KEYS_DK);
     CHECK(settings_format(&s, buf, 10) == 10);
+    settings_default(&s);                                       /* time zone */
+    s.tz = -5;
+    n = settings_format(&s, buf, sizeof buf);
+    settings_default(&t);
+    settings_parse(&t, buf, n);
+    CHECK(t.tz == -5);
+    settings_parse(&t, "tz=+14\r\n", 7);
+    CHECK(t.tz == 14);
+    settings_parse(&t, "tz=+15\r\ntz=x\r\n", 14);              /* ignored */
+    CHECK(t.tz == 14);
     settings_default(&s);                                       /* channel scopes */
     CHECK(settings_set_scope(&s, "#test-se-jkp", "se-jkp") == 0);
     CHECK(settings_set_scope(&s, "Public", "se") == 0);

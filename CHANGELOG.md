@@ -3,6 +3,13 @@
 All notable changes to MeSTalk. The format follows [Keep a Changelog](https://keepachangelog.com/),
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Sets the Atari's clock (system time and the hardware clock) from the radio's at start-up, when the
+  radio's clock has been set. `/tz <hours>` sets the time zone, saved in `MESTALK.INF`.
+
 ## [1.0.0] - 2026-12-14
 
 The first release. Tested on a real Mega STE with a XIAO ESP32S3 + Wio-SX1262 running stock MeshCore

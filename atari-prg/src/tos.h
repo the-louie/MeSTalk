@@ -113,6 +113,9 @@
 #define Fwrite(h, n, buf)    TOS_WWLL(1, 0x40, h, n, buf)
 #define Cconis()             TOS_W(1, 0x0b)
 #define Tgettime()           ((unsigned short)TOS_W(1, 0x2c))   /* hhhhhmmmmmmsssss, s in 2 s */
+#define Tsetdate(d)          TOS_WW(1, 0x2b, d)                 /* yyyyyyymmmmddddd, years from 1980 */
+#define Tsettime(t)          TOS_WW(1, 0x2d, t)
+#define Settime(dt)          TOS_WL(14, 22, dt)                 /* the hardware clock: date << 16 | time */
 #define Super(sp)            TOS_WL(1, 0x20, sp)
 #define Fcreate(name, attr)  TOS_WLW(1, 0x3c, name, attr)
 #define Fopen(name, mode)    TOS_WLW(1, 0x3d, name, mode)
