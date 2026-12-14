@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+[ -f "$1/sim.pid" ] && kill "$(cat "$1/sim.pid")" 2>/dev/null
+exit 0

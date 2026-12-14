@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The stand-in saw the whole start-up and at least four syncs.
+for c in DEVICE_QUERY APP_START GET_CHANNEL GET_CONTACTS SYNC_NEXT_MESSAGE; do
+    grep -q "<- $c" "$1/sim.log" || { echo "stand-in never saw $c" >&2; cat "$1/sim.log" >&2; exit 1; }
+done
+[ "$(grep -c '<- SYNC_NEXT_MESSAGE' "$1/sim.log")" -ge 4 ] || { echo "fewer than 4 syncs" >&2; exit 1; }

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Both ports answered "PONG" to the host.
+for p in modem1 modem2; do
+    grep -qx "$p: PONG" "$1/helper.log" || { echo "$p: no PONG" >&2; cat "$1/helper.log" >&2; exit 1; }
+done

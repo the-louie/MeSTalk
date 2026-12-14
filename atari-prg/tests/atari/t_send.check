@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# The stand-in received both lines, the channel one as UTF-8 "på".
+grep -q "channel 0: Stand-in radio: hej på alla" "$1/sim.log" || { echo "no channel line" >&2; cat "$1/sim.log" >&2; exit 1; }
+grep -q "to Anna: hi Anna" "$1/sim.log" || { echo "no direct line" >&2; cat "$1/sim.log" >&2; exit 1; }

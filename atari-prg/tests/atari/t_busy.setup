@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# companionsim.py on a FIFO pair for Hatari's Modem 2 only, a busy mesh (time 10x), in the background;
+# the test's .teardown stops it.
+set -euo pipefail
+io="$(cd "$1" && pwd)"
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
+setsid python3 "$root/utils/sim/companionsim.py" --fifo-in "$io/scc-b-in" --fifo-out "$io/scc-b-out" \
+    --booted --contacts 340 --busy 120 --chatter 6 --loss 1 --time-scale 10 --baud 57600 --duration 300 >"$io/sim.log" 2>&1 &
+echo $! >"$io/sim.pid"
+for _ in $(seq 50); do
+    [ -p "$io/scc-b-in" ] && [ -p "$io/scc-b-out" ] && exit 0
+    sleep 0.1
+done
+echo "companionsim did not create its FIFOs" >&2; cat "$io/sim.log" >&2; exit 1

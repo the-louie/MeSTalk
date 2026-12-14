@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="330" viewBox="0 0 860 330" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="14">
+  <title>Wiring: MeshCore radio, RS-232 level converter, Atari Modem 2</title>
+  <rect width="860" height="330" fill="#ffffff"/>
+  <!-- radio -->
+  <rect x="20" y="40" width="200" height="230" rx="8" fill="#eef4fb" stroke="#24476b" stroke-width="2"/>
+  <text x="120" y="66" text-anchor="middle" font-weight="bold">MeshCore radio</text>
+  <text x="120" y="86" text-anchor="middle" font-size="12">stock serial companion</text>
+  <text x="120" y="102" text-anchor="middle" font-size="12">firmware, 115200 baud</text>
+  <text x="206" y="135" text-anchor="end">TX</text>
+  <text x="206" y="175" text-anchor="end">RX</text>
+  <text x="206" y="215" text-anchor="end">GND</text>
+  <text x="206" y="255" text-anchor="end">3V3 out</text>
+  <text x="30" y="296" font-size="12">powered by its own USB</text>
+  <!-- converter -->
+  <rect x="330" y="40" width="200" height="230" rx="8" fill="#f6f1e7" stroke="#6b4f24" stroke-width="2"/>
+  <text x="430" y="66" text-anchor="middle" font-weight="bold">RS-232 converter</text>
+  <text x="430" y="86" text-anchor="middle" font-size="12">MAX3232 / SP3232</text>
+  <text x="344" y="135">TX in</text>
+  <text x="344" y="175">RX out</text>
+  <text x="344" y="215">GND</text>
+  <text x="344" y="255">VCC</text>
+  <text x="516" y="135" text-anchor="end">pin 3</text>
+  <text x="516" y="175" text-anchor="end">pin 2</text>
+  <text x="516" y="215" text-anchor="end">pin 5</text>
+  <text x="430" y="296" text-anchor="middle" font-size="12">3.3 V side | 9-pin RS-232 side</text>
+  <!-- atari -->
+  <rect x="640" y="40" width="200" height="230" rx="8" fill="#eef6ee" stroke="#2f6b24" stroke-width="2"/>
+  <text x="740" y="66" text-anchor="middle" font-weight="bold">Atari Modem 2</text>
+  <text x="740" y="86" text-anchor="middle" font-size="12">9-pin, on the Mega STE</text>
+  <text x="654" y="135">pin 2 RX</text>
+  <text x="654" y="175">pin 3 TX</text>
+  <text x="654" y="215">pin 5 GND</text>
+  <!-- wires radio-converter -->
+  <g stroke-width="3" fill="none">
+    <line x1="220" y1="130" x2="330" y2="130" stroke="#c0392b"/>
+    <line x1="220" y1="170" x2="330" y2="170" stroke="#2471a3"/>
+    <line x1="220" y1="210" x2="330" y2="210" stroke="#222"/>
+    <line x1="220" y1="250" x2="330" y2="250" stroke="#e67e22" stroke-dasharray="7 5"/>
+    <!-- converter-atari: straight, the converter's TX (pin 3) to the Atari's RX (pin 2) is drawn crossing -->
+    <path d="M530 130 C585 130 585 170 640 170" stroke="#c0392b"/>
+    <path d="M530 170 C585 170 585 130 640 130" stroke="#2471a3"/>
+    <line x1="530" y1="210" x2="640" y2="210" stroke="#222"/>
+  </g>
+  <g font-size="11" fill="#555">
+    <text x="275" y="124" text-anchor="middle">radio sends</text>
+    <text x="275" y="164" text-anchor="middle">radio receives</text>
+    <text x="275" y="244" text-anchor="middle">converter power</text>
+    <text x="585" y="198" text-anchor="middle">crossed</text>
+  </g>
+  <text x="20" y="24" font-size="12" fill="#555">Three wires to the Atari (TX, RX, GND); the converter also needs power from the radio's 3.3 V pin (dashed).</text>
+</svg>

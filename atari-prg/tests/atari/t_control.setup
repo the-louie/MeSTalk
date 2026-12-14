@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# companionsim.py on a FIFO pair for Hatari's Modem 1, in the background;
+# the test's .teardown stops it.
+set -euo pipefail
+io="$(cd "$1" && pwd)"
+root="$(cd "$(dirname "$0")/../../.." && pwd)"
+setsid python3 "$root/utils/sim/companionsim.py" --fifo-in "$io/rs232-in" --fifo-out "$io/rs232-out" \
+    --booted --contacts 3 --baud 19200 --duration 300 >"$io/sim.log" 2>&1 &
+echo $! >"$io/sim.pid"
+for _ in $(seq 50); do
+    [ -p "$io/rs232-in" ] && [ -p "$io/rs232-out" ] && exit 0
+    sleep 0.1
+done
+echo "companionsim did not create its FIFOs" >&2; cat "$io/sim.log" >&2; exit 1

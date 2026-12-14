@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The stand-in got the three settings commands and was asked again.
+for c in SET_ADVERT_NAME SET_RADIO_PARAMS SET_RADIO_TX_POWER; do
+    grep -q "<- $c" "$1/sim.log" || { echo "stand-in never saw $c" >&2; cat "$1/sim.log" >&2; exit 1; }
+done
+[ "$(grep -c '<- APP_START' "$1/sim.log")" -ge 2 ] || { echo "settings never read again" >&2; exit 1; }

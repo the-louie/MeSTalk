@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Host side of t_serial (t_serial.py) on FIFO pairs for Modem 1 and Modem 2.
+set -euo pipefail
+io="$(cd "$1" && pwd)"
+setsid python3 "$(dirname "$0")/t_serial.py" "$io" >"$io/helper.log" 2>&1 &
+echo $! >"$io/helper.pid"
+for _ in $(seq 50); do [ -e "$io/ready" ] && exit 0; sleep 0.1; done
+echo "t_serial.py did not create its FIFOs" >&2; cat "$io/helper.log" >&2; exit 1

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# The stand-in saw both commands.
+for c in DEVICE_QUERY APP_START; do
+    grep -q "<- $c" "$1/sim.log" || { echo "stand-in never saw $c" >&2; cat "$1/sim.log" >&2; exit 1; }
+done
