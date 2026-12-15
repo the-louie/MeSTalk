@@ -110,3 +110,9 @@ MIT, see [LICENSE](LICENSE). The radio firmware images in `dist/firmware/` are M
 (`dist/firmware/LICENSE-MeshCore.txt`). Other sources: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 The name: **Me**sh + **ST** + **talk**, with the S and T together, as classic ST software does.
+
+## More projects
+
+For more of my projects, from handmade keyboards to Home Assistant builds and 3D printing, see my blog
+at [louie.se](https://louie.se). The story of how MeSTalk came about is there too:
+[MeSTalk: an Atari Mega STE on the MeshCore mesh](https://louie.se/projects/mestalk-atari-mega-ste-on-the-meshcore-mesh/).
